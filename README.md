@@ -19,4 +19,6 @@ pip install aiohttp pyyaml
 PYTHONPATH=bt_audio_extras/src python -m unittest discover -s tests -t .
 ```
 
+`tests/container.sh IMAGE` startet zusätzlich das gebaute Image mit seinem AppArmor-Profil und misst eine nachgebildete Box. Auf GitHub läuft beides bei jedem Push.
+
 Jede Funktion ist ein Modul unter `bt_audio_extras/src/bt_audio_extras/modules/` und lässt sich einzeln abschalten. Wie ein neues dazukommt, steht dort in `__init__.py`.

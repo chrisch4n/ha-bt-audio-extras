@@ -15,7 +15,8 @@ RUN chmod +x /etc/s6-overlay/s6-rc.d/bt-audio-extras/run \
 ARG BUILD_VERSION=dev
 ENV BUILD_VERSION="${BUILD_VERSION}" \
     PYTHONPATH="/usr/src" \
-    PYTHONUNBUFFERED="1"
+    PYTHONUNBUFFERED="1" \
+    PYTHONDONTWRITEBYTECODE="1"
 
 # The Supervisor shows the app as started once this succeeds
 HEALTHCHECK --interval=5s --timeout=2s --start-period=10s --retries=3 \

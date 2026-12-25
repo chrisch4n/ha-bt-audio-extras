@@ -6,7 +6,7 @@ Zusatzfunktionen für den Bluetooth Audio Manager. Die App läuft neben ihm und 
 
 Er misst eine Zeit lang jede verbundene Box und zeigt, wo Aussetzer entstehen. Die Musik läuft dabei weiter.
 
-1. In der Seitenleiste **BT Extras** öffnen.
+1. Auf der Seite der App **Benutzeroberfläche öffnen** wählen. Mit **In Seitenleiste anzeigen** steht sie links als **BT Extras**.
 2. Dauer wählen und **Messung starten**.
 3. Warten, bis ein Aussetzer zu hören war, oder bis die Messung endet.
 

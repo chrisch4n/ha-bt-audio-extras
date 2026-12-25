@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1.1
+
+- Behoben: Die App startete unter Home Assistant nicht. Das aktuelle Basis-Image erwartet die Startdefinition an einem neuen Ort, und dem AppArmor-Profil fehlten einige Rechte.
+
 ## 0.1.0
 
 Erste Fassung, noch im Test.

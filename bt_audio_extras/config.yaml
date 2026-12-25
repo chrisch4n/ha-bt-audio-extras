@@ -1,5 +1,5 @@
 name: "BT Audio Extras"
-version: "0.1.0"
+version: "0.1.1"
 slug: bt_audio_extras
 description: "Zusatzfunktionen für den Bluetooth Audio Manager, als eigene App daneben"
 url: "https://github.com/chrisch4n/ha-bt-audio-extras"

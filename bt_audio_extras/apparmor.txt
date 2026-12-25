@@ -9,14 +9,19 @@ profile bt_audio_extras flags=(attach_disconnected,mediate_deleted) {
   /usr/bin/** ix,
   /usr/lib/** ix,
   /run/{s6,s6-rc*,service}/** rwix,
+  /run/ rw,
   /run/** rwk,
   /package/** rix,
   /command/** rix,
   /etc/s6-overlay/** rix,
   /etc/cont-init.d/** rix,
+  /etc/fix-attrs.d/ r,
+  /etc/services.d/ r,
+  /dev/tty rw,
 
   # PulseAudio (socket in /run/audio)
   /etc/pulse/** r,
+  /dev/shm/ r,
   /tmp/pulse-*/** rw,
   /root/.config/pulse/ rwk,
   /root/.config/pulse/** rwk,
@@ -34,15 +39,24 @@ profile bt_audio_extras flags=(attach_disconnected,mediate_deleted) {
   /usr/share/** r,
   /lib/** r,
 
-  # Name lookup of the Bluetooth Audio Manager
+  # Users, name lookup of the Bluetooth Audio Manager
+  /etc/passwd r,
+  /etc/group r,
   /etc/resolv.conf r,
   /etc/nsswitch.conf r,
   /etc/hosts r,
   /etc/host.conf r,
+  /etc/ssl/** r,
   /proc/*/status r,
+  /proc/*/fd/ r,
 
   network inet stream,
   network inet dgram,
+  network inet6 stream,
+  network inet6 dgram,
   network unix stream,
   network unix dgram,
+
+  # Docker's stop signal, on hosts where runc has a profile of its own
+  signal (receive) peer=runc,
 }
