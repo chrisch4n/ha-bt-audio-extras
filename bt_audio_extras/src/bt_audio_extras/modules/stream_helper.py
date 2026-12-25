@@ -110,6 +110,7 @@ class Stations:
     def __init__(self, path: Path) -> None:
         self._path = path
         self._entries: dict[str, dict] = {}  # address -> uri, gone_at (None while it plays)
+        self._complained = False
         try:
             entries = json.loads(path.read_text()).items()
         except (OSError, ValueError, AttributeError):
@@ -127,7 +128,9 @@ class Stations:
             temporary.write_text(json.dumps(self._entries))
             temporary.replace(self._path)
         except OSError as e:
-            logger.debug("Could not save the stations: %s", e)
+            logger.log(logging.DEBUG if self._complained else logging.WARNING,
+                       "Could not save the stations, a restart of this app forgets them: %s", e)
+            self._complained = True
 
     def _set(self, address: str, entry: dict | None) -> None:
         if entry == self._entries.get(address):

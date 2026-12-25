@@ -10,6 +10,7 @@ tmp=$(mktemp -d)
 chmod 755 "$tmp"
 mkdir "$tmp/audio" "$tmp/data"
 echo '{"log_level": "info", "gap_monitor": true, "silence_watch": true, "stream_helper": true}' > "$tmp/data/options.json"
+sudo chown root "$tmp/data"  # as in Home Assistant; the profile lets root do no more than others
 printf 'default-server = unix:/run/audio/pulse.sock\nautospawn = no\n' > "$tmp/client.conf"
 
 pulseaudio -n --daemonize=yes --exit-idle-time=-1 --log-level=error \
