@@ -66,7 +66,7 @@ audio_output {
 }
 CONF
 printf 'FROM ghcr.io/home-assistant/base:3.24\nRUN apk add --no-cache mpd\n' | docker build -q -t mpd -
-docker run --rm --entrypoint mpd mpd --version | head -1
+docker run --rm --entrypoint mpd mpd --version | sed -n 1p  # not head: it would end docker early
 mpd=$(docker run -d -p 6600:6600 -v "$tmp/mpd.conf:/mpd.conf:ro" --entrypoint mpd mpd --no-daemon --stderr /mpd.conf)
 jq --arg host "$host" '.manager_host = $host' "$tmp/data/options.json" > "$tmp/options.json"
 cp "$tmp/options.json" "$tmp/data/options.json"
