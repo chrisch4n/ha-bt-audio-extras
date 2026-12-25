@@ -6,6 +6,7 @@ that need it wait.
 
 import asyncio
 import logging
+import re
 
 import aiohttp
 
@@ -19,6 +20,11 @@ KNOWN_HOSTS = (
     "d4261985-bluetooth-audio-manager",      # scyto, stable
     "d4261985-bluetooth-audio-manager-dev",  # scyto, dev
 )
+
+
+# The last build of chrisch4n's fork that keeps its streams running by itself.
+# Later ones leave that to this app, scyto's app never did it.
+LAST_FORK_WITH_STREAM_HELPER = 42
 
 
 class ManagerClient:
@@ -96,3 +102,13 @@ class ManagerClient:
         if status in (200, 404):
             return "silence_watch" in data
         return None
+
+    def helps_streams(self) -> bool | None:
+        """Does the manager itself keep its streams running?  None: unknown.
+
+        It does not say so anywhere, hence the version ("2.1.0-cc.42").
+        """
+        if self.version is None:
+            return None
+        build = re.search(r"-cc\.(\d+)$", self.version)
+        return bool(build) and int(build[1]) <= LAST_FORK_WITH_STREAM_HELPER

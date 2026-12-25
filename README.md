@@ -10,6 +10,7 @@ Die Funktionen stammen aus dem Fork [chrisch4n/ha-bluetooth-audio-manager](https
 |---|---|
 | Gap-Monitor | misst auf Knopfdruck, wo Aussetzer entstehen |
 | Stille-Wächter | öffnet den Stream einer Box neu, die laut MPD spielt, aber nur Stille ausgibt |
+| Stream-Helfer | hält Radiosender am Laufen, wenn der Server trennt, nicht erreichbar ist oder keine Daten mehr schickt |
 
 Bedienung und Einstellungen stehen in der [Dokumentation](bt_audio_extras/DOCS.md), die Neuerungen in der [Änderungsliste](bt_audio_extras/CHANGELOG.md).
 

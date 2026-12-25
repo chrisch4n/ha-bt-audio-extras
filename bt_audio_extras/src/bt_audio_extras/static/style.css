@@ -31,5 +31,6 @@ th, td { text-align: left; padding: .45rem .5rem .45rem 0; border-bottom: 1px so
 th { font-size: .85rem; color: var(--muted); font-weight: 600; }
 td.name { white-space: normal; overflow-wrap: anywhere; }
 .num { text-align: right; padding-right: 0; padding-left: .5rem; font-variant-numeric: tabular-nums; }
-#findings, #watch-events { padding-left: 1.1rem; margin: .9rem 0; }
+#findings, #watch-events, #helper-events { padding-left: 1.1rem; margin: .9rem 0; }
 summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); }
+li { overflow-wrap: anywhere; }

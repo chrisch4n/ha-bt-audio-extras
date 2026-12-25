@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.3.0
+
+- Neu: **Stream-Helfer**. Er hält Radiosender am Laufen:
+  - Trennt der Server die Verbindung, spielt der Sender sofort weiter. Durchsagen laufen trotzdem nur einmal.
+  - Ist der Sender oder das Internet weg, versucht er es erneut, bis wieder Musik läuft.
+  - Schickt der Server bei offener Verbindung nichts mehr, öffnet er den Stream nach etwa 3 bis 5 Sekunden neu.
+- Solange der Bluetooth Audio Manager das selbst macht (Fork `chrisch4n/ha-bluetooth-audio-manager` bis 2.1.0-cc.42), hält sich der Stream-Helfer zurück.
+- Anders als im Fork bleibt das sofortige Weiterspielen auch nach einem längeren Ausfall des Senders eingeschaltet, und nach einem Neustart von MPD wird ein bekannter Sender gleich wieder erkannt.
+
 ## 0.2.0
 
 - Neu: **Stille-Wächter**. Spielt eine Box laut MPD, gibt aber nur Stille aus, öffnet er ihren Stream nach etwa 15 bis 30 Sekunden neu. Eine Stummschaltung in PulseAudio hebt er dabei auf.

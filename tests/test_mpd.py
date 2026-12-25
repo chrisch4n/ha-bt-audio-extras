@@ -1,5 +1,6 @@
 """The small MPD client against a made-up MPD."""
 
+import asyncio
 import unittest
 
 from bt_audio_extras.mpd import MPDClient, MPDError, MPDNotRunning
@@ -57,6 +58,27 @@ class MPDTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(MPDError) as caught:
             await client.status()
         self.assertNotIsInstance(caught.exception, MPDNotRunning)
+
+    async def test_waiting(self):
+        mpd, client = await self.mpd(state="play")
+        async with client.connection() as connection:
+            loop = asyncio.get_running_loop()
+            started = loop.time()
+            await connection.wait(0.1, "player")  # nothing happens
+            self.assertGreaterEqual(loop.time() - started, 0.09)
+            mpd.change(state="stop")  # between two waits
+            await connection.wait(60, "player")
+            loop.call_later(0.05, mpd.change)
+            await connection.wait(60, "player")
+            self.assertLess(loop.time() - started, 5)
+            self.assertEqual(await connection.command("status"), {"state": "stop"})  # still in step
+
+    async def test_mpd_goes_away_while_waiting(self):
+        mpd, client = await self.mpd()
+        with self.assertRaises(MPDError):
+            async with client.connection() as connection:
+                asyncio.get_running_loop().create_task(mpd.stop())
+                await connection.wait(60, "player")
 
 
 if __name__ == "__main__":

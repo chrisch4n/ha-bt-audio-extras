@@ -140,7 +140,7 @@ class AppTest(AioHTTPTestCase):
     async def test_without_manager(self):
         info = await (await self.client.get("/api/info")).json()
         self.assertIsNone(info["manager"])
-        self.assertEqual(info["modules"], ["gap_monitor", "silence_watch"])
+        self.assertEqual(info["modules"], ["gap_monitor", "silence_watch", "stream_helper"])
         self.assertEqual(info["speakers"], [{"sink": sink(1), "address": "AA:BB:CC:00:00:01", "name": "AA:BB:CC:00:00:01"}])
 
     async def test_page_and_health(self):
@@ -158,7 +158,7 @@ class SwitchedOffTest(AioHTTPTestCase):
 
     async def get_application(self):
         fake_programs(self, pactl=pactl(sink(1)))
-        return create_app({"gap_monitor": False, "silence_watch": False}, ManagerClient("127.0.0.1", 1))
+        return create_app({module.name: False for module in available()}, ManagerClient("127.0.0.1", 1))
 
     async def test_module_is_gone(self):
         self.assertEqual((await (await self.client.get("/api/info")).json())["modules"], [])

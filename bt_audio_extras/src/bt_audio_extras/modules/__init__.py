@@ -30,5 +30,6 @@ class Module:
 def available() -> list[type[Module]]:
     from .gap_monitor import GapMonitorModule
     from .silence_watch import SilenceWatchModule
+    from .stream_helper import StreamHelperModule
 
-    return [GapMonitorModule, SilenceWatchModule]
+    return [GapMonitorModule, SilenceWatchModule, StreamHelperModule]

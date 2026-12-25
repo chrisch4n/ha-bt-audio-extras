@@ -11,3 +11,6 @@ configuration:
   silence_watch:
     name: Silence watch
     description: Re-opens the stream of a speaker that plays according to MPD but outputs only silence. Stands by while the Bluetooth Audio Manager does this itself.
+  stream_helper:
+    name: Stream helper
+    description: Keeps radio stations playing when the server closes the connection, cannot be reached or sends no more data. Stands by while the Bluetooth Audio Manager does this itself.

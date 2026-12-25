@@ -33,7 +33,10 @@ def pactl(*sinks: str) -> str:
 
 
 class FakeMPD:
-    """Answers "status" and remembers every command (a command list as a list)."""
+    """Answers "status" and remembers every command (a command list as a list).
+
+    "currentsong" and "idle" are not remembered: they change nothing.
+    """
 
     def __init__(self, **status: str):
         self.status = status
@@ -41,6 +44,10 @@ class FakeMPD:
         self.refuse = ""  # commands starting with this are answered with an error
         self.hang = False
         self.port = 0
+        self.song: dict[str, str] = {}
+        self.connections = 0
+        self._changed = asyncio.Event()
+        self._writers: set = set()
 
     async def start(self) -> "FakeMPD":
         self._server = await asyncio.start_server(self._serve, "127.0.0.1", self.port)
@@ -49,11 +56,40 @@ class FakeMPD:
 
     async def stop(self) -> None:
         self._server.close()
+        for writer in self._writers:
+            writer.close()
+
+    def change(self, song: dict | None = None, **status: str) -> None:
+        """Something happens in MPD; wakes up whoever is idle."""
+        if song is not None:
+            self.song = song
+        self.status.update(status)
+        self._changed.set()
+
+    async def _idle(self, reader, writer) -> None:
+        noidle = asyncio.ensure_future(reader.readline())
+        changed = asyncio.ensure_future(self._changed.wait())
+        await asyncio.wait({noidle, changed}, return_when=asyncio.FIRST_COMPLETED)
+        if self._changed.is_set():
+            self._changed.clear()
+            writer.write(b"changed: player\n")
+        writer.write(b"OK\n")
+        changed.cancel()
+        if not noidle.done():
+            noidle.cancel()
+            await asyncio.gather(noidle, return_exceptions=True)
 
     async def _serve(self, reader, writer) -> None:
+        self.connections += 1
+        self._writers.add(writer)
         writer.write(b"OK MPD 0.24.0\n")
         batch = None
         while line := (await reader.readline()).decode().rstrip("\n"):
+            if line.startswith("idle") and not self.hang:
+                await self._idle(reader, writer)
+                continue
+            if line == "noidle":
+                continue  # came too late, MPD ignores it
             if self.hang:
                 continue
             if line == "command_list_begin":
@@ -64,13 +100,17 @@ class FakeMPD:
                 continue
             command = line if batch is None else batch
             batch = None
-            self.commands.append(command)
             lines = [command] if isinstance(command, str) else command
+            if "currentsong" not in lines:
+                self.commands.append(command)
             if self.refuse and any(c.startswith(self.refuse) for c in lines):
                 writer.write(b'ACK [4@0] {} you don\'t have permission\n')
             else:
-                if command == "status":
-                    writer.write("".join(f"{k}: {v}\n" for k, v in self.status.items()).encode())
+                for c in lines:
+                    if c.startswith("repeat "):
+                        self.status["repeat"] = c[-1]
+                    answer = {"status": self.status, "currentsong": self.song}.get(c, {})
+                    writer.write("".join(f"{k}: {v}\n" for k, v in answer.items()).encode())
                 writer.write(b"OK\n")
         writer.close()
 

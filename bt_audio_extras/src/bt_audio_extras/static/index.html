@@ -57,6 +57,19 @@
       <ul id="watch-events"></ul>
     </details>
   </section>
+  <section id="stream-helper" hidden>
+    <h2>Stream-Helfer</h2>
+    <p class="muted">Hält Radiosender am Laufen, wenn der Server trennt, nicht erreichbar ist oder keine Daten mehr schickt.</p>
+    <p id="helper-state"></p>
+    <table id="helper-table" hidden>
+      <thead><tr><th>Box</th><th>Zustand</th><th>Radiosender</th></tr></thead>
+      <tbody id="helper-speakers"></tbody>
+    </table>
+    <details id="helper-details" hidden>
+      <summary>Letzte Ereignisse</summary>
+      <ul id="helper-events"></ul>
+    </details>
+  </section>
   <p id="no-modules" class="muted" hidden>In den Einstellungen der App ist keine Funktion eingeschaltet.</p>
 </main>
 <script src="static/app.js"></script>

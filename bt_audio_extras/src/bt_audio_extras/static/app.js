@@ -112,30 +112,41 @@ async function act(button, options) {
   }
 }
 
-// -- Silence watch
+// -- Silence watch and stream helper
 
 const WATCH = "api/diagnostics/silence-watch";
+const HELPER = "api/diagnostics/stream-helper";
 const PLAYBACK = { play: "spielt", pause: "pausiert", stop: "gestoppt" };
 
-function watchState(status) {
+function moduleState(status) {
   if (status.state === "active") return status.speakers.length ? "Aktiv." : "Aktiv, aber keine Box hat einen eigenen MPD-Player.";
-  if (status.state === "standby") return "Bereitschaft: Der Bluetooth Audio Manager überwacht das zurzeit selbst. Fällt das dort weg, übernimmt der Wächter hier von allein.";
+  if (status.state === "standby") return "Bereitschaft: Der Bluetooth Audio Manager macht das zurzeit selbst. Fällt es dort weg, übernimmt diese App von allein.";
   if (status.state === "no_manager") return "Wartet: Der Bluetooth Audio Manager antwortet nicht.";
   return "Startet …";
 }
 
-function watchEvent(event) {
-  const at = new Date(event.ts * 1000).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "medium" });
-  const what = {
-    silent: `still seit etwa ${event.seconds} s`,
-    reopened: `Stream nach etwa ${event.seconds} s Stille neu geöffnet`,
-    sound_back: `wieder Ton nach etwa ${event.seconds} s Stille`,
-  }[event.kind];
-  return `${at}, ${event.name}: ${what}`;
+const EVENTS = {
+  silent: (e) => `still seit etwa ${e.seconds} s`,
+  reopened: (e) => `Stream nach etwa ${e.seconds} s Stille neu geöffnet`,
+  sound_back: (e) => `wieder Ton nach etwa ${e.seconds} s Stille`,
+  stalled: (e) => `seit etwa ${e.seconds} s keine Daten, Stream neu geöffnet`,
+  error: (e) => `mit Fehler gestoppt, wird neu versucht (${e.error})`,
+  recovered: (e) => `spielt wieder, nach ${e.attempts === 1 ? "einem Versuch" : `${e.attempts} Versuchen`}`,
+  ends_too_often: (e) => `Server hat ${e.ends}-mal in einer Minute getrennt, Wiederholen für 10 Minuten aus`,
+};
+
+function showEvents(id, events) {
+  $(`${id}-details`).hidden = !events.length;
+  $(`${id}-events`).replaceChildren(...[...events].reverse().map((e) => {
+    const at = new Date(e.ts * 1000).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "medium" });
+    const li = document.createElement("li");
+    li.textContent = `${at}, ${e.name}: ${EVENTS[e.kind](e)}`;
+    return li;
+  }));
 }
 
 function showWatch(status) {
-  $("watch-state").textContent = watchState(status);
+  $("watch-state").textContent = moduleState(status);
   $("watch-table").hidden = !status.speakers.length;
   const silent = new Set(status.silent_speakers.map((s) => s.address));
   $("watch-speakers").replaceChildren(...status.speakers.map((s) => row([
@@ -143,21 +154,25 @@ function showWatch(status) {
     silent.has(s.address) ? "still" : PLAYBACK[s.playback] || "kein Player",
     s.peak === null ? "–" : s.peak.toLocaleString("de-DE"),
   ], 0, [2])));
-  $("watch-details").hidden = !status.events.length;
-  $("watch-events").replaceChildren(...[...status.events].reverse().map((e) => {
-    const li = document.createElement("li");
-    li.textContent = watchEvent(e);
-    return li;
-  }));
+  showEvents("watch", status.events);
 }
 
-async function refreshWatch() {
+function showHelper(status) {
+  $("helper-state").textContent = moduleState(status);
+  $("helper-table").hidden = !status.speakers.length;
+  $("helper-speakers").replaceChildren(...status.speakers.map((s) => row([
+    s.name, PLAYBACK[s.playback] || "kein Player", s.live ? "ja" : "–",
+  ], 0, [])));
+  showEvents("helper", status.events);
+}
+
+async function keepShowing(path, show, state) {
   try {
-    showWatch(await api(WATCH));
+    show(await api(path));
   } catch (error) {
-    $("watch-state").textContent = error.message;
+    $(state).textContent = error.message;
   }
-  setTimeout(refreshWatch, 5000);
+  setTimeout(keepShowing, 5000, path, show, state);
 }
 
 async function loadInfo() {
@@ -171,6 +186,7 @@ async function loadInfo() {
       : `${boxes} · Bluetooth Audio Manager nicht gefunden, Boxen erscheinen mit ihrer Adresse`;
   $("gap-monitor").hidden = !info.modules.includes("gap_monitor");
   $("silence-watch").hidden = !info.modules.includes("silence_watch");
+  $("stream-helper").hidden = !info.modules.includes("stream_helper");
   $("no-modules").hidden = info.modules.length > 0;
   return info;
 }
@@ -192,6 +208,7 @@ $("stop").addEventListener("click", () => {
 loadInfo()
   .then((info) => {
     if (info.modules.includes("gap_monitor")) refresh();
-    if (info.modules.includes("silence_watch")) refreshWatch();
+    if (info.modules.includes("silence_watch")) keepShowing(WATCH, showWatch, "watch-state");
+    if (info.modules.includes("stream_helper")) keepShowing(HELPER, showHelper, "helper-state");
   })
   .catch((error) => { $("connection").textContent = `Die App antwortet nicht: ${error.message}`; });

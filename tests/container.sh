@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 chmod 755 "$tmp"
 mkdir "$tmp/audio" "$tmp/data"
-echo '{"log_level": "info", "gap_monitor": true, "silence_watch": true}' > "$tmp/data/options.json"
+echo '{"log_level": "info", "gap_monitor": true, "silence_watch": true, "stream_helper": true}' > "$tmp/data/options.json"
 printf 'default-server = unix:/run/audio/pulse.sock\nautospawn = no\n' > "$tmp/client.conf"
 
 pulseaudio -n --daemonize=yes --exit-idle-time=-1 --log-level=error \
@@ -44,7 +44,9 @@ curl -sSf -X POST -H 'Content-Type: application/json' -d '{"minutes": 1}' "$url/
 sleep 5
 curl -sSf -X DELETE "$url/diagnostics/gap-monitor" | tee /dev/stderr \
   | jq -e '(.running | not) and (.seconds_recorded | all(. > 3)) and .errors == {}' > /dev/null
-curl -sSf "$url/diagnostics/silence-watch" | tee /dev/stderr | jq -e '.state == "no_manager"' > /dev/null
+for module in silence-watch stream-helper; do
+  curl -sSf "$url/diagnostics/$module" | tee /dev/stderr | jq -e '.state == "no_manager"' > /dev/null
+done
 started=$(date +%s)
 docker stop -t 20 "$app" > /dev/null
 echo "stopped after $(($(date +%s) - started)) s"

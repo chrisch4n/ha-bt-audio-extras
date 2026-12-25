@@ -11,3 +11,6 @@ configuration:
   silence_watch:
     name: Stille-Wächter
     description: Öffnet den Stream einer Box neu, wenn sie laut MPD spielt, aber nur Stille ausgibt. Hält sich zurück, solange der Bluetooth Audio Manager das selbst macht.
+  stream_helper:
+    name: Stream-Helfer
+    description: Hält Radiosender am Laufen, wenn der Server die Verbindung trennt, nicht erreichbar ist oder keine Daten mehr schickt. Hält sich zurück, solange der Bluetooth Audio Manager das selbst macht.

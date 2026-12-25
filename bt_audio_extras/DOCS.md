@@ -31,13 +31,28 @@ Er greift nicht ein, wenn eine Box pausiert oder gestoppt ist oder ihre Lautstä
 | Bereitschaft | Der Bluetooth Audio Manager überwacht das selbst. Es greift immer nur einer von beiden ein. |
 | Wartet | Der Bluetooth Audio Manager antwortet nicht. |
 
+## Stream-Helfer
+
+Er achtet auf den MPD-Player jeder Box und hält Radiosender am Laufen.
+
+| Was passiert | Was der Stream-Helfer tut |
+|---|---|
+| Der Server trennt die Verbindung | Er lässt MPD den Sender wiederholen, die Musik läuft sofort weiter. |
+| Der Sender oder das Internet ist weg | Er startet nach 5, 10 und 20 Sekunden neu, danach jede Minute, bis wieder Musik läuft. |
+| Die Verbindung steht, aber es kommen keine Daten mehr | Er öffnet den Stream nach etwa 3 bis 5 Sekunden neu. |
+| Der Server trennt mehr als 5-mal in einer Minute | Er lässt das Wiederholen für 10 Minuten aus, um den Server zu schonen. |
+
+Als Radiosender gilt, was 30 Sekunden ohne bekannte Länge gespielt hat und allein in der Warteschlange steht. Durchsagen und Musikdateien wiederholt er nicht. Was du anhältst oder stoppst, bleibt so. Schaltest du das Wiederholen selbst ein oder aus, lässt er es dabei.
+
+Er braucht den Bluetooth Audio Manager und eine Box mit eingeschaltetem MPD-Player ohne Passwort. Der Fork `chrisch4n/ha-bluetooth-audio-manager` hat diese Funktion bis Version 2.1.0-cc.42 selbst, bis dahin steht der Stream-Helfer in Bereitschaft.
+
 ## Einstellungen
 
 | Einstellung | Bedeutung |
 |---|---|
 | Protokollstufe | Wie ausführlich die App protokolliert |
-| Hostname des Bluetooth Audio Managers | Leer lassen, dann sucht die App ihn selbst. Ohne ihn erscheinen die Boxen mit ihrer Adresse, und der Stille-Wächter wartet. |
-| Gap-Monitor, Stille-Wächter | Schalten die Funktion ein oder aus |
+| Hostname des Bluetooth Audio Managers | Leer lassen, dann sucht die App ihn selbst. Ohne ihn erscheinen die Boxen mit ihrer Adresse, und Stille-Wächter und Stream-Helfer warten. |
+| Gap-Monitor, Stille-Wächter, Stream-Helfer | Schalten die Funktion ein oder aus |
 
 ## Schnittstelle
 
@@ -49,6 +64,7 @@ Für Automationen, erreichbar für Home Assistant unter `http://<Hostname der Ap
 | `GET /api/diagnostics/gap-monitor` | Ergebnis der laufenden oder letzten Messung, 404 vor der ersten |
 | `DELETE /api/diagnostics/gap-monitor` | beendet die Messung |
 | `GET /api/diagnostics/silence-watch` | Zustand des Stille-Wächters. `silent_speakers` nennt die Boxen, die gerade still sind (Felder `address`, `sink`, `since`, `seconds`, `reopened_at`). |
+| `GET /api/diagnostics/stream-helper` | Zustand des Stream-Helfers, die Boxen und die letzten Ereignisse. `live` heißt: Ein Radiosender läuft und wird wiederholt. |
 | `GET /api/info` | Version, eingeschaltete Funktionen und verbundene Boxen |
 
 Ohne verbundene Box oder ohne PulseAudio antwortet der Start mit 409 und einer Meldung im Feld `error`.
