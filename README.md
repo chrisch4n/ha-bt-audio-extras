@@ -2,6 +2,8 @@
 
 Eine Home-Assistant-App mit Zusatzfunktionen für den [Bluetooth Audio Manager](https://github.com/scyto/ha-bluetooth-audio-manager) von scyto. Sie läuft als eigene App daneben und ändert an ihm nichts. Beide bekommen ihre Updates unabhängig voneinander.
 
+Die Funktionen stammen aus dem Fork [chrisch4n/ha-bluetooth-audio-manager](https://github.com/chrisch4n/ha-bluetooth-audio-manager/tree/chrischan) und sind hierher ausgegliedert, damit sie nicht bei jeder neuen Version des Managers neu zusammengeführt werden müssen.
+
 **Stand:** im Test.
 
 | Funktion | Wofür |
