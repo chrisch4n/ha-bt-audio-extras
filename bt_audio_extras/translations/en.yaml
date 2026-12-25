@@ -1,0 +1,10 @@
+configuration:
+  log_level:
+    name: Log level
+    description: How much the app logs.
+  manager_host:
+    name: Hostname of the Bluetooth Audio Manager
+    description: Leave empty to find it automatically.
+  gap_monitor:
+    name: Gap monitor
+    description: Measures on demand where dropouts happen.

@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install aiohttp pyyaml
+      - run: PYTHONPATH=bt_audio_extras/src python -m unittest discover -s tests -t . -v
+      - run: node --check bt_audio_extras/src/bt_audio_extras/static/app.js
+
+  build:
+    # There is no prebuilt image: the Supervisor builds the folder on the Home
+    # Assistant host. A build that fails should show up here first.
+    name: Build the app folder
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg BUILD_VERSION=ci -t app bt_audio_extras
+      - name: Check the programs inside
+        run: |
+          docker run --rm --entrypoint sh app -ec '
+            pactl --version | head -1
+            parec --version | head -1
+            curl --version | head -1
+            python3 -c "import bt_audio_extras.web, bt_audio_extras.modules as m; print(m.available())"
+          '

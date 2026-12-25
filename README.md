@@ -1,0 +1,22 @@
+# BT Audio Extras
+
+Eine Home-Assistant-App mit Zusatzfunktionen für den [Bluetooth Audio Manager](https://github.com/scyto/ha-bluetooth-audio-manager) von scyto. Sie läuft als eigene App daneben und ändert an ihm nichts. Beide bekommen ihre Updates unabhängig voneinander.
+
+**Stand:** Version 0.1.0, erste Fassung im Test.
+
+| Funktion | Wofür |
+|---|---|
+| Gap-Monitor | misst auf Knopfdruck, wo Aussetzer entstehen |
+
+Bedienung und Einstellungen stehen in der [Dokumentation](bt_audio_extras/DOCS.md), die Neuerungen in der [Änderungsliste](bt_audio_extras/CHANGELOG.md).
+
+## Entwicklung
+
+Tests brauchen Python 3.12 oder neuer, aber weder PulseAudio noch Bluetooth:
+
+```sh
+pip install aiohttp pyyaml
+PYTHONPATH=bt_audio_extras/src python -m unittest discover -s tests -t .
+```
+
+Jede Funktion ist ein Modul unter `bt_audio_extras/src/bt_audio_extras/modules/` und lässt sich einzeln abschalten. Wie ein neues dazukommt, steht dort in `__init__.py`.

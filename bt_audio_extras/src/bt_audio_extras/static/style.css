@@ -1,0 +1,34 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6f8; --card: #fff; --text: #1c1f23; --muted: #5b6470; --line: #dfe3e8;
+  --accent: #0b6bcb; --on-accent: #fff; --bad: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111418; --card: #1b2026; --text: #e8eaed; --muted: #a3adb8; --line: #323a43;
+    --accent: #7ab8ff; --on-accent: #08233f; --bad: #ff9d94; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+header, main { max-width: 44rem; margin: 0 auto; padding: 1rem; }
+header { padding-bottom: 0; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 .25rem; }
+p { margin: 0 0 .75rem; }
+.muted { color: var(--muted); }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
+form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+select, button { font: inherit; min-height: 44px; padding: 0 .9rem; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); }
+button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+button.secondary { background: none; color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#message { color: var(--bad); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .45rem .5rem .45rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: .85rem; color: var(--muted); font-weight: 600; }
+td.name { white-space: normal; overflow-wrap: anywhere; }
+.num { text-align: right; padding-right: 0; padding-left: .5rem; font-variant-numeric: tabular-nums; }
+#findings { padding-left: 1.1rem; margin: .9rem 0; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); }

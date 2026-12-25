@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BT Audio Extras</title>
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<header>
+  <h1>BT Audio Extras</h1>
+  <p id="connection" class="muted">Verbinde …</p>
+</header>
+<main>
+  <section id="gap-monitor" hidden>
+    <h2>Gap-Monitor</h2>
+    <p class="muted">Misst eine Zeit lang jede verbundene Box und zeigt, wo Aussetzer entstehen. Die Musik läuft dabei normal weiter.</p>
+    <form id="gap-form">
+      <label for="minutes">Dauer</label>
+      <select id="minutes">
+        <option value="1">1 Minute</option>
+        <option value="5">5 Minuten</option>
+        <option value="10" selected>10 Minuten</option>
+        <option value="30">30 Minuten</option>
+        <option value="60">60 Minuten</option>
+      </select>
+      <button type="submit" id="start">Messung starten</button>
+      <button type="button" id="stop" class="secondary" hidden>Beenden</button>
+    </form>
+    <p id="message" role="alert" hidden></p>
+    <div id="result" hidden>
+      <p id="progress"></p>
+      <table>
+        <thead><tr><th>Box</th><th class="num">Stockungen</th><th class="num">Stille</th><th class="num">Gemessen</th></tr></thead>
+        <tbody id="speakers"></tbody>
+      </table>
+      <ul id="findings"></ul>
+      <details id="details" hidden>
+        <summary>Einzelne Ereignisse</summary>
+        <table>
+          <thead><tr><th>Zeit</th><th>Box</th><th>Art</th><th class="num">Dauer</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table>
+      </details>
+    </div>
+  </section>
+  <p id="no-modules" class="muted" hidden>In den Einstellungen der App ist keine Funktion eingeschaltet.</p>
+</main>
+<script src="static/app.js"></script>
+</body>
+</html>

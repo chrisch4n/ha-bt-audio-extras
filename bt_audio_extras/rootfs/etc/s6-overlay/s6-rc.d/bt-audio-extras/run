@@ -1,0 +1,4 @@
+#!/command/with-contenv bashio
+# shellcheck shell=bash
+bashio::log.info "Starting BT Audio Extras ${BUILD_VERSION:-unknown}"
+exec python3 -m bt_audio_extras

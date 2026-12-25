@@ -1,0 +1,48 @@
+#include <tunables/global>
+
+profile bt_audio_extras flags=(attach_disconnected,mediate_deleted) {
+  #include <abstractions/base>
+
+  # S6-overlay and shell
+  /init rix,
+  /bin/** ix,
+  /usr/bin/** ix,
+  /usr/lib/** ix,
+  /run/{s6,s6-rc*,service}/** rwix,
+  /run/** rwk,
+  /package/** rix,
+  /command/** rix,
+  /etc/s6-overlay/** rix,
+  /etc/cont-init.d/** rix,
+
+  # PulseAudio (socket in /run/audio)
+  /etc/pulse/** r,
+  /tmp/pulse-*/** rw,
+  /root/.config/pulse/ rwk,
+  /root/.config/pulse/** rwk,
+
+  # App options, temporary files
+  /data/ r,
+  /data/** r,
+  /tmp/** rwk,
+
+  # Python and the app
+  /usr/lib/python3*/** r,
+  /usr/bin/python3* ix,
+  /usr/src/ r,
+  /usr/src/** r,
+  /usr/share/** r,
+  /lib/** r,
+
+  # Name lookup of the Bluetooth Audio Manager
+  /etc/resolv.conf r,
+  /etc/nsswitch.conf r,
+  /etc/hosts r,
+  /etc/host.conf r,
+  /proc/*/status r,
+
+  network inet stream,
+  network inet dgram,
+  network unix stream,
+  network unix dgram,
+}

@@ -1,0 +1,10 @@
+configuration:
+  log_level:
+    name: Protokollstufe
+    description: Wie ausführlich die App protokolliert.
+  manager_host:
+    name: Hostname des Bluetooth Audio Managers
+    description: Leer lassen, dann sucht die App ihn selbst.
+  gap_monitor:
+    name: Gap-Monitor
+    description: Misst auf Knopfdruck, wo Aussetzer entstehen.
