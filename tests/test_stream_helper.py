@@ -3,7 +3,11 @@
 import asyncio
 import json
 import logging
+import os
+import tempfile
+import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from aiohttp import web
@@ -11,7 +15,7 @@ from aiohttp.test_utils import TestServer
 
 from bt_audio_extras.manager import ManagerClient
 from bt_audio_extras.modules import stream_helper
-from bt_audio_extras.modules.stream_helper import Helper, StallDetector, StreamHelperModule
+from bt_audio_extras.modules.stream_helper import Helper, StallDetector, Stations, StreamHelperModule
 
 from .helpers import FakeMPD
 
@@ -70,6 +74,57 @@ class StallDetectorTest(unittest.TestCase):
         self.assertGreater(min(gaps[5:]), 15.0)
 
 
+def stations_file(test) -> Path:
+    tmp = tempfile.TemporaryDirectory()
+    test.addCleanup(tmp.cleanup)
+    return Path(tmp.name, "stations.json")
+
+
+class StationsTest(unittest.TestCase):
+
+    def setUp(self):
+        self.path = stations_file(self)
+        self.stations = Stations(self.path)
+
+    def test_survives_the_app(self):
+        self.stations.playing(A, RADIO)
+        self.stations.gone(A)
+        uri, age = Stations(self.path).last(A)
+        self.assertEqual(uri, RADIO)
+        self.assertLess(age, 5)
+        self.stations.forget(A)
+        self.assertIsNone(Stations(self.path).last(A))
+
+    def test_too_old(self):
+        self.stations.playing(A, RADIO)
+        self.stations.gone(A)
+        later = time.time() + Stations.MAX_AGE + 5
+        with patch.object(stream_helper.time, "time", lambda: later):
+            self.assertIsNone(self.stations.last(A))
+
+    def test_killed_while_playing_counts_from_the_next_start(self):
+        self.stations.playing(A, RADIO)
+        later = time.time() + 5 * 3600
+        with patch.object(stream_helper.time, "time", lambda: later):
+            self.assertEqual(Stations(self.path).last(A), (RADIO, 0))
+
+    def test_only_changes_are_written(self):
+        self.stations.playing(A, RADIO)
+        os.utime(self.path, (1, 1))
+        self.stations.playing(A, RADIO)
+        self.stations.forget("AA:BB:CC:00:00:09")
+        self.stations.gone("AA:BB:CC:00:00:09")
+        self.assertEqual(self.path.stat().st_mtime, 1)
+
+    def test_broken_file_and_no_place_to_write(self):
+        for content in ("{broken", "[]", '{"%s": {"uri": 5}, "x": 3}' % A):
+            self.path.write_text(content)
+            self.assertIsNone(Stations(self.path).last(A))
+        stations = Stations(Path("/does/not/exist.json"))
+        stations.playing(A, RADIO)
+        self.assertEqual(stations.last(A)[0], RADIO)
+
+
 class FakeConnection:
     """Collects the commands and keeps track of repeat."""
 
@@ -88,17 +143,18 @@ class HelperTest(unittest.IsolatedAsyncioTestCase):
 
     def setUp(self):
         self.mpd, self.events, self.now = FakeConnection(), [], 0.0
+        self.stations = Stations(stations_file(self))
         self.helper = self.new_helper()
 
     def new_helper(self):
-        return Helper("Küche", "manager", 6600, lambda kind, *a, **details: self.events.append((kind, details)))
+        return Helper(A, "Küche", "manager", 6600, self.stations, lambda kind, *a, **details: self.events.append((kind, details)))
 
-    async def look(self, uri=RADIO, after=2.0, state="play", entries=1, song="1", **status):
+    async def look(self, uri=RADIO, after=2.0, state="play", entries=1, song="1", first=False, **status):
         self.now += after
         status = {k: str(v) for k, v in status.items()}
         await self.helper.look(self.mpd, {
             "state": state, "repeat": self.mpd.repeat, "playlistlength": str(entries),
-            **({"file": uri, "songid": song} if uri else {}), **status}, self.now)
+            **({"file": uri, "songid": song} if uri else {}), **status}, self.now, first)
 
     async def play(self, seconds, start=0.0, **status):
         """Plays on, one look every two seconds."""
@@ -242,7 +298,7 @@ class HelperTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_what_the_user_stops_stays_stopped(self):
         await self.live()
-        for status in ({"state": "stop"}, {"state": "pause", "error": "x"}):
+        for status in ({"state": "stop"}, {"state": "pause"}):
             for _ in range(20):
                 await self.look(**status)
         self.assertEqual((self.mpd.commands, self.events), ([], []))
@@ -251,6 +307,101 @@ class HelperTest(unittest.IsolatedAsyncioTestCase):
         await self.outage(6)
         await self.look(state="stop")
         self.assertEqual(await self.outage(10), [6])  # a new error starts from the beginning
+
+
+    # -- Output gone, for example while PulseAudio restarts --------------------------
+
+    NO_OUTPUT = {"state": "pause", "elapsed": 31, "error": "Failed to open audio output"}
+
+    async def test_output_is_tried_again_soon(self):
+        await self.live()
+        tries = []
+        for i in range(10):
+            await self.look(**self.NO_OUTPUT)
+            if self.mpd.commands:
+                tries.append(2 * i)
+                self.assertEqual(self.mpd.commands, ["clearerror", "play"])
+                self.mpd.commands.clear()
+        self.assertEqual(tries, [4, 10, 16])
+        await self.play(12, start=31)
+        self.assertEqual([kind for kind, _ in self.events], ["error", "recovered"])
+
+    async def test_stop_while_the_output_is_gone(self):
+        await self.live()
+        await self.look(**self.NO_OUTPUT)
+        for _ in range(20):  # MPD keeps the error of the output
+            await self.look(**{**self.NO_OUTPUT, "state": "stop"})
+        self.assertEqual((self.mpd.commands, self.stations.last(A)), ([], None))
+        self.assertEqual(await self.outage(10), [6])  # another error is one again
+
+    # -- New MPD: the station plays on -------------------------------------------------
+
+    async def new_mpd(self, looks=3):
+        self.mpd.repeat = "0"
+        self.mpd.commands.clear()
+        self.helper._repeat_ours = False  # run() does that for every connection
+        for i in range(looks):
+            await self.look(None, state="stop", entries=0, first=i == 0, after=1.0)
+
+    ADDED = ["clear", f'add "{RADIO}"', "play"]
+
+    async def test_station_plays_on_in_a_new_mpd(self):
+        await self.live()
+        self.stations.gone(A)
+        await self.new_mpd(looks=1)
+        self.assertEqual(self.mpd.commands, [])  # first the manager sets the volume
+        await self.new_mpd()
+        self.assertEqual(self.mpd.commands, self.ADDED)
+        self.assertEqual(self.events, [("resumed", {"uri": RADIO, "seconds": 0})])
+        self.mpd.commands.clear()
+        await self.look(elapsed=0)  # known station: repeat at once, noted at once
+        self.assertEqual((self.mpd.repeat, self.stations.last(A)), ("1", (RADIO, 0)))
+
+    async def test_also_after_a_restart_of_the_app(self):
+        await self.live()
+        self.stations.gone(A)
+        self.helper = self.new_helper()
+        await self.new_mpd()
+        self.assertEqual(self.mpd.commands, self.ADDED)
+        await self.look(elapsed=0)
+        self.assertTrue(self.helper.live)
+
+    async def test_speaker_dropped_and_mpd_had_paused(self):
+        await self.live()
+        await self.look(**self.NO_OUTPUT)
+        await self.new_mpd()
+        self.assertEqual(self.mpd.commands, self.ADDED)
+
+    async def test_nothing_plays_on_after_the_users_doing(self):
+        for what, status in (("stop", {"state": "stop"}), ("pause", {"state": "pause", "elapsed": 32}),
+                             ("queue emptied", {"uri": None, "state": "stop", "entries": 0}),
+                             ("announcement", {"uri": CLIP, "elapsed": 1, "duration": 5}),
+                             ("other station, not known yet", {"uri": RADIO + "2", "elapsed": 1})):
+            with self.subTest(what):
+                self.helper = self.new_helper()
+                self.mpd = FakeConnection()
+                await self.live()
+                await self.look(**status)
+                await self.new_mpd()
+                self.assertEqual(self.mpd.commands, [])
+
+    async def test_somebody_else_is_quicker(self):
+        await self.live()
+        await self.new_mpd(looks=1)
+        await self.look(RADIO + "2", elapsed=0, after=1.0)
+        await self.look(None, state="stop", entries=0)
+        self.assertEqual(self.mpd.commands, [])
+
+    async def test_play_media_empties_the_queue_for_a_moment(self):
+        await self.live()
+        for _ in range(3):
+            await self.look(None, state="stop", entries=0, after=0.5)
+        self.assertNotIn("play", self.mpd.commands)
+
+    async def test_strange_address_is_quoted(self):
+        self.stations.playing(A, 'http://x/"a\\b')
+        await self.new_mpd()
+        self.assertEqual(self.mpd.commands[1], 'add "http://x/\\"a\\\\b"')
 
 
 class RunTest(unittest.IsolatedAsyncioTestCase):
@@ -264,17 +415,19 @@ class RunTest(unittest.IsolatedAsyncioTestCase):
         self.devices = [{"address": A.lower(), "name": "Küche", "mpd_enabled": True, "mpd_port": self.mpd.port},
                         {"address": "AA:BB:CC:00:00:02", "name": "Bad", "mpd_enabled": False, "mpd_port": None}]
         app = web.Application()
-        app.router.add_get("/api/info", lambda _: self.json(version=self.version))
-        app.router.add_get("/api/devices", lambda _: self.json(devices=self.devices))
+        app.router.add_get("/api/{what}", self.manager)
         self.server = TestServer(app, host="127.0.0.1")
         await self.server.start_server()
         self.addAsyncCleanup(self.server.close)
+        path = patch.object(stream_helper, "STATIONS", stations_file(self))
+        path.start()
+        self.addCleanup(path.stop)
         self.module = StreamHelperModule({}, ManagerClient("127.0.0.1", self.server.port))
         self.addAsyncCleanup(self.module.stop)
 
-    @staticmethod
-    async def json(**data):
-        return web.json_response(data)
+    async def manager(self, request):
+        """The Bluetooth Audio Manager, as far as the helper needs it."""
+        return web.json_response({"version": self.version, "devices": self.devices})
 
     async def until(self, condition):
         async with asyncio.timeout(5):
@@ -314,6 +467,25 @@ class RunTest(unittest.IsolatedAsyncioTestCase):
     def with_logs(self):
         logging.disable(logging.NOTSET)
         self.addCleanup(logging.disable, logging.CRITICAL)
+
+    async def test_new_mpd_gets_the_station(self):
+        with patch.object(Helper, "CHECK_INTERVAL", 0.02), patch.object(Helper, "RECONNECT", 0.02), \
+             patch.object(Helper, "RESUME_DELAY", 0.05):
+            await self.module.check()
+            await self.until(lambda: self.mpd.status["repeat"] == "1")
+            await self.mpd.stop()
+            await self.until(lambda: self.module._helpers[A][0].playback is None)
+            self.mpd.status = {"state": "stop", "playlistlength": "0", "repeat": "0"}
+            self.mpd.song = {}
+            await self.mpd.start()
+            await self.until(lambda: ["clear", f'add "{RADIO}"', "play"] in self.mpd.commands)
+        self.assertEqual([e["kind"] for e in (await self.status())["events"]], ["resumed"])
+
+    async def test_app_stops_while_the_station_plays(self):
+        await self.module.check()
+        await self.until(lambda: self.module._stations.last(A))
+        await self.module.stop()
+        self.assertIsNotNone(json.loads(stream_helper.STATIONS.read_text())[A]["gone_at"])
 
     async def test_password_is_reported_once(self):
         self.with_logs()
@@ -371,10 +543,12 @@ class RunTest(unittest.IsolatedAsyncioTestCase):
         await self.module.check()
         self.assertTrue(first[1].done())
         self.assertEqual(self.module._helpers[A][0].port, 1)
+        self.module._stations.playing(A, RADIO)
         self.devices.clear()
         self.module._reread_at = 0
         await self.module.check()
         self.assertEqual(self.module._helpers, {})
+        self.assertIsNone(self.module._stations.last(A))  # forgotten, or its MPD switched off
 
     async def test_stop_leaves_nothing_behind(self):
         await self.module.start()

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.4.0
+
+- Neu im Stream-Helfer: **Sender fortsetzen**. Startet der Bluetooth Audio Manager neu oder kommt eine Box nach einem Verbindungsabriss zurück, spielt der zuletzt gehörte Radiosender von allein weiter. Das klappt auch nach einem Neustart des Rechners, wenn die Unterbrechung höchstens 30 Minuten dauerte.
+- Neu im Stream-Helfer: Nach einem Neustart des Audiosystems von Home Assistant spielt der Sender nach wenigen Sekunden weiter.
+- Was du vorher gestoppt oder pausiert hast, bleibt still.
+
 ## 0.3.0
 
 - Neu: **Stream-Helfer**. Er hält Radiosender am Laufen:

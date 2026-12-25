@@ -40,11 +40,13 @@ Er achtet auf den MPD-Player jeder Box und hält Radiosender am Laufen.
 | Der Server trennt die Verbindung | Er lässt MPD den Sender wiederholen, die Musik läuft sofort weiter. |
 | Der Sender oder das Internet ist weg | Er startet nach 5, 10 und 20 Sekunden neu, danach jede Minute, bis wieder Musik läuft. |
 | Die Verbindung steht, aber es kommen keine Daten mehr | Er öffnet den Stream nach etwa 3 bis 5 Sekunden neu. |
+| Der Manager startet neu, oder die Box war kurz weg | Er startet den zuletzt gehörten Radiosender wieder, wenn die Unterbrechung höchstens 30 Minuten dauerte. |
+| Das Audiosystem von Home Assistant startet neu | Er versucht es alle 3 Sekunden, später seltener, bis wieder Musik läuft. |
 | Der Server trennt mehr als 5-mal in einer Minute | Er lässt das Wiederholen für 10 Minuten aus, um den Server zu schonen. |
 
-Als Radiosender gilt, was 30 Sekunden ohne bekannte Länge gespielt hat und allein in der Warteschlange steht. Durchsagen und Musikdateien wiederholt er nicht. Was du anhältst oder stoppst, bleibt so. Schaltest du das Wiederholen selbst ein oder aus, lässt er es dabei.
+Als Radiosender gilt, was 30 Sekunden ohne bekannte Länge gespielt hat und allein in der Warteschlange steht. Durchsagen und Musikdateien wiederholt er nicht. Was du anhältst oder stoppst, bleibt so, auch nach einem Neustart. Fortgesetzt werden nur Radiosender. Schaltest du das Wiederholen selbst ein oder aus, lässt er es dabei.
 
-Er braucht den Bluetooth Audio Manager und eine Box mit eingeschaltetem MPD-Player ohne Passwort. Der Fork `chrisch4n/ha-bluetooth-audio-manager` hat diese Funktion bis Version 2.1.0-cc.42 selbst, bis dahin steht der Stream-Helfer in Bereitschaft.
+Er braucht den Bluetooth Audio Manager und eine Box mit eingeschaltetem MPD-Player ohne Passwort. Den laufenden Sender merkt er sich in der Datei `/data/stations.json` der App. Der Fork `chrisch4n/ha-bluetooth-audio-manager` hat diese Funktionen bis Version 2.1.0-cc.42 selbst, bis dahin steht der Stream-Helfer in Bereitschaft.
 
 ## Einstellungen
 

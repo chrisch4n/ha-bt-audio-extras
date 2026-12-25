@@ -1,7 +1,8 @@
 #!/bin/bash
 # Starts the built image the way the Supervisor does: with its AppArmor profile,
 # the options in /data and PulseAudio's socket in /run/audio. Then it measures
-# a made-up speaker. Needs docker, AppArmor, pulseaudio and jq.
+# a made-up speaker and lets the stream helper look after a real MPD (radio.py).
+# Needs docker, AppArmor, pulseaudio, jq and Python with aiohttp.
 # Usage: tests/container.sh IMAGE
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -22,6 +23,7 @@ sudo apparmor_parser -r bt_audio_extras/apparmor.txt
 started=$(date +%s)
 app=$(docker run -d --security-opt apparmor=bt_audio_extras \
   -v "$tmp/audio:/run/audio" -v "$tmp/client.conf:/etc/pulse/client.conf:ro" -v "$tmp/data:/data" "$1")
+mpd=
 finish() {
   kill "$player" || true
   echo "--- App log"; docker logs "$app" 2>&1 | tail -40
@@ -29,7 +31,7 @@ finish() {
   sudo dmesg | grep 'apparmor="DENIED"' | grep bt_audio_extras \
     | grep -oE '(operation|name|comm|family|requested_mask)="[^"]*"|capability=[0-9]+' | paste -sd' ' \
     | sed 's/ operation=/\noperation=/g' | sort | uniq -c || echo none
-  docker rm -f "$app" > /dev/null
+  docker rm -f "$app" $mpd > /dev/null
 }
 trap finish EXIT
 
@@ -51,4 +53,26 @@ started=$(date +%s)
 docker stop -t 20 "$app" > /dev/null
 echo "stopped after $(($(date +%s) - started)) s"
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$app")" != 137 ]
+
+# This computer now plays the manager and a radio station
+host=$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' bridge)
+cat > "$tmp/mpd.conf" <<'CONF'
+bind_to_address "0.0.0.0"
+port "6600"
+audio_output {
+  type "null"
+  name "Box"
+  mixer_type "software"
+}
+CONF
+printf 'FROM ghcr.io/home-assistant/base:3.24\nRUN apk add --no-cache mpd\n' | docker build -q -t mpd -
+docker run --rm --entrypoint mpd mpd --version | head -1
+mpd=$(docker run -d -p 6600:6600 -v "$tmp/mpd.conf:/mpd.conf:ro" --entrypoint mpd mpd --no-daemon --stderr /mpd.conf)
+jq --arg host "$host" '.manager_host = $host' "$tmp/data/options.json" > "$tmp/options.json"
+cp "$tmp/options.json" "$tmp/data/options.json"
+docker start "$app" > /dev/null
+address=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$app")
+PYTHONPATH=bt_audio_extras/src python tests/radio.py "http://$address:8099" 127.0.0.1 "$host" docker restart "$mpd"
+docker stop -t 20 "$app" > /dev/null
+sudo cat "$tmp/data/stations.json" | tee /dev/stderr | jq -e '.[].gone_at | type == "number"' > /dev/null
 echo "OK"

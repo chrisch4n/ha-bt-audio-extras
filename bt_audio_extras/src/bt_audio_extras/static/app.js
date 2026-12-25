@@ -132,6 +132,7 @@ const EVENTS = {
   stalled: (e) => `seit etwa ${e.seconds} s keine Daten, Stream neu geöffnet`,
   error: (e) => `mit Fehler gestoppt, wird neu versucht (${e.error})`,
   recovered: (e) => `spielt wieder, nach ${e.attempts === 1 ? "einem Versuch" : `${e.attempts} Versuchen`}`,
+  resumed: (e) => `Sender fortgesetzt, Unterbrechung etwa ${e.seconds} s`,
   ends_too_often: (e) => `Server hat ${e.ends}-mal in einer Minute getrennt, Wiederholen für 10 Minuten aus`,
 };
 

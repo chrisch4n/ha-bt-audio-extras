@@ -27,6 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install aiohttp
       - run: docker build --build-arg BUILD_VERSION=ci -t app bt_audio_extras
       - run: sudo apt-get update && sudo apt-get install -y pulseaudio
       - run: tests/container.sh app

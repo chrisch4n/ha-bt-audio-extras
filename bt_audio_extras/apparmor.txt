@@ -29,6 +29,7 @@ profile bt_audio_extras flags=(attach_disconnected,mediate_deleted) {
   # App options, temporary files
   /data/ r,
   /data/** r,
+  /data/stations.{json,tmp} rw,
   /tmp/** rwk,
 
   # Python and the app
