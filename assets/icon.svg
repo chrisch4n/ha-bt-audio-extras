@@ -1,14 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <rect x="8" y="8" width="240" height="240" rx="48" fill="#00796b"/>
-  <!-- speaker -->
-  <rect x="50" y="42" width="112" height="172" rx="20" fill="#fff"/>
-  <circle cx="106" cy="82" r="15" fill="#00796b"/>
-  <circle cx="106" cy="152" r="38" fill="#00796b"/>
-  <circle cx="106" cy="152" r="15" fill="#fff"/>
-  <!-- plus: the extras -->
-  <circle cx="180" cy="180" r="52" fill="#00796b"/>
-  <circle cx="180" cy="180" r="41" fill="#ffb300"/>
-  <path d="M180 158v44M158 180h44" stroke="#1c2b29" stroke-width="13" stroke-linecap="round"/>
-  <!-- sound -->
-  <path d="M182 92a34 34 0 0 0 0-44M202 108a58 58 0 0 0 0-76" transform="translate(-2 8)" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+  <!-- Based on the icon of the Bluetooth Audio Manager by scyto, plus a badge for the extras -->
+  <mask id="cut"><rect width="256" height="256" fill="#fff"/><circle cx="196" cy="196" r="63" fill="#000"/></mask>
+  <g mask="url(#cut)">
+    <rect x="16" y="16" width="225" height="225" rx="38" fill="#2196f3"/>
+    <g fill="none" stroke="#fff" stroke-width="9" transform="translate(-36 -26)">
+      <path d="M94 94l69 69-34 24V68l34 25-69 70"/>
+      <path d="M170 108a40 40 0 0 1 0 40M195 90a106 106 0 0 1 0 76" stroke-width="7"/>
+    </g>
+  </g>
+  <circle cx="196" cy="196" r="54" fill="#ffb300"/>
+  <path d="M196 165v62M165 196h62" stroke="#17202a" stroke-width="18" stroke-linecap="round"/>
 </svg>
