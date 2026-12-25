@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.2.0
+
+- Neu: **Stille-Wächter**. Spielt eine Box laut MPD, gibt aber nur Stille aus, öffnet er ihren Stream nach etwa 15 bis 30 Sekunden neu. Eine Stummschaltung in PulseAudio hebt er dabei auf.
+- Solange der Bluetooth Audio Manager selbst auf Stille achtet (Fork `chrisch4n/ha-bluetooth-audio-manager`), hält sich der Wächter zurück. Fällt das dort weg, übernimmt er von allein.
+
 ## 0.1.1
 
 - Behoben: Die App startete unter Home Assistant nicht. Das aktuelle Basis-Image erwartet die Startdefinition an einem neuen Ort, und dem AppArmor-Profil fehlten einige Rechte.

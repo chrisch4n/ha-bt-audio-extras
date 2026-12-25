@@ -45,29 +45,17 @@ from concurrent.futures import ThreadPoolExecutor
 
 from aiohttp import web
 
-from ..pulse import PulseError, list_speaker_sinks
+from ..manager import ManagerClient
+from ..pulse import RATE, PulseError, list_speaker_sinks, parec_command
 from . import Module
 
 logger = logging.getLogger(__name__)
 
-RATE = 8000  # Hz, mono s16le
 MIN_GAP_MS = 30
 STALL_MS = 60
 RESTART_DELAY_S = 2.0  # wait before recording a vanished sink again
 _ZERO_BYTES = re.compile(rb"\x00+")
 _MOVED = re.compile(r"Stream moved to device (\S+)")
-
-
-def parec_command(sink: str, client: str, latency_ms: int = 20) -> list[str]:
-    """``parec`` reading *sink*'s monitor at 8 kHz mono.
-
-    ``--verbose`` makes it report a move to another device (see _watch_moves).
-    """
-    return [
-        "parec", "--verbose", f"--device={sink}.monitor",
-        "--format=s16le", f"--rate={RATE}", "--channels=1", "--raw",
-        f"--latency-msec={latency_ms}", f"--client-name={client}",
-    ]
 
 
 class DeliveryStallDetector:
@@ -296,7 +284,7 @@ class GapMonitor:
         stalls = DeliveryStallDetector()
         try:
             proc = subprocess.Popen(
-                parec_command(sink, "bt-audio-extras-gap-monitor"),
+                parec_command(sink, "bt-audio-extras-gap-monitor", latency_ms=20),
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 env={**os.environ, "LC_ALL": "C"},  # untranslated messages
             )
@@ -387,8 +375,8 @@ class GapMonitorModule(Module):
     PATH = "/api/diagnostics/gap-monitor"
     MAX_MINUTES = 60.0
 
-    def __init__(self, options: dict):
-        super().__init__(options)
+    def __init__(self, options: dict, manager: ManagerClient):
+        super().__init__(options, manager)
         self._monitor: GapMonitor | None = None
         self._start_lock = asyncio.Lock()
 

@@ -5,6 +5,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from aiohttp import web
 from aiohttp.test_utils import AioHTTPTestCase, TestServer
@@ -12,7 +13,7 @@ from aiohttp.test_utils import AioHTTPTestCase, TestServer
 from bt_audio_extras.__main__ import load_options
 from bt_audio_extras.manager import ManagerClient
 from bt_audio_extras.modules import available
-from bt_audio_extras.pulse import PulseError, address_of, list_speaker_sinks
+from bt_audio_extras.pulse import PulseError, _pactl, address_of, list_speaker_sinks, unmute_player
 from bt_audio_extras.web import create_app
 
 from .helpers import fake_programs, pactl, sink
@@ -34,22 +35,55 @@ class PulseTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_no_answer(self):
         fake_programs(self, pactl="import time; time.sleep(30)\n")
+        with self.assertRaises(PulseError), patch.object(_pactl, "__kwdefaults__", {"timeout": 0.3}):
+            await list_speaker_sinks()
+
+    async def test_unmutes_only_the_speakers_own_player(self):
+        def stream(index, on, mute, player):
+            return {"index": index, "sink": on, "mute": mute,
+                    "properties": {"module-stream-restore.id": player} if player else {}}
+        a, b = "bt-audio-manager:AA:BB:CC:00:00:01", "bt-audio-manager:AA:BB:CC:00:00:02"
+        streams = [
+            stream(10, 1, True, a),   # the one
+            stream(11, 1, True, b),   # strayed here from speaker 2, muted for that reason
+            stream(12, 0, True, a),   # speaker 1's, but on another sink
+            stream(13, 1, True, None),
+            stream(14, 1, False, a),
+        ]
+        tmp = fake_programs(self, pactl=f"""
+import json, sys
+if 'sink-inputs' in sys.argv: print({json.dumps(json.dumps(streams))})
+elif 'sinks' in sys.argv: print('0\\t{sink(2)}\\tx'); print('1\\t{sink(1)}\\tx')
+else: open(__file__ + '.calls', 'a').write(' '.join(sys.argv[1:]) + '\\n')
+""")
+        self.assertTrue(await unmute_player("AA:BB:CC:00:00:01"))
+        self.assertEqual((tmp / "pactl.calls").read_text(), "set-sink-input-mute 10 0\n")
+        self.assertFalse(await unmute_player("AA:BB:CC:00:00:02"))  # its stream is not on its sink
+
+    async def test_list_of_streams_unreadable(self):
+        fake_programs(self, pactl="print('[{}]')\n")
         with self.assertRaises(PulseError):
-            await list_speaker_sinks(timeout=0.3)
+            await unmute_player("AA:BB:CC:00:00:01")
 
 
 class ManagerTest(unittest.IsolatedAsyncioTestCase):
 
-    async def manager(self, devices, status=200):
+    async def manager(self, devices, status=200, info={"version": "2.3.0"}, diagnostics=(None, 404)):
         async def answer(request):
             return web.json_response(devices, status=status)
 
-        async def info(request):
-            return web.json_response({"version": "2.3.0"})
+        async def about(request):
+            return web.json_response(info)
+
+        async def pulse(request):
+            body, code = diagnostics
+            return web.Response(text="404: Not Found", status=code) if body is None \
+                else web.json_response(body, status=code)
 
         app = web.Application()
         app.router.add_get("/api/devices", answer)
-        app.router.add_get("/api/info", info)
+        app.router.add_get("/api/info", about)
+        app.router.add_get("/api/diagnostics/pulse-bluetooth", pulse)
         server = TestServer(app, host="127.0.0.1")
         await server.start_server()
         self.addAsyncCleanup(server.close)
@@ -68,7 +102,27 @@ class ManagerTest(unittest.IsolatedAsyncioTestCase):
             with self.subTest(devices=devices):
                 client = await self.manager(devices, status)
                 self.assertEqual(await client.speaker_names(), {})
-                self.assertIsNone(client.host)
+
+    async def test_not_a_manager(self):
+        client = await self.manager({"devices": []}, info=[])
+        self.assertFalse(await client.find())
+        self.assertIsNone(client.host)
+
+    async def test_who_watches_the_silence(self):
+        client = await self.manager({"devices": []})
+        self.assertIsNone(await client.watches_silence())  # no manager found yet
+        for diagnostics, status, expected in (
+            ({"sinks": [], "silence_watch": {}}, 200, True),  # the fork
+            ({"sinks": []}, 200, False),
+            (None, 404, False),  # scyto's app: aiohttp's own 404, plain text
+            ({"error": "unknown endpoint"}, 404, False),
+            ({"error": "PulseAudio not connected"}, 503, None),
+            (None, 500, None),
+        ):
+            with self.subTest(diagnostics=diagnostics, status=status):
+                client = await self.manager({"devices": []}, diagnostics=(diagnostics, status))
+                await client.find()
+                self.assertIs(await client.watches_silence(), expected)
 
     async def test_goes_on_to_the_next_known_host(self):
         client = await self.manager({"devices": []})
@@ -86,7 +140,7 @@ class AppTest(AioHTTPTestCase):
     async def test_without_manager(self):
         info = await (await self.client.get("/api/info")).json()
         self.assertIsNone(info["manager"])
-        self.assertEqual(info["modules"], ["gap_monitor"])
+        self.assertEqual(info["modules"], ["gap_monitor", "silence_watch"])
         self.assertEqual(info["speakers"], [{"sink": sink(1), "address": "AA:BB:CC:00:00:01", "name": "AA:BB:CC:00:00:01"}])
 
     async def test_page_and_health(self):
@@ -104,7 +158,7 @@ class SwitchedOffTest(AioHTTPTestCase):
 
     async def get_application(self):
         fake_programs(self, pactl=pactl(sink(1)))
-        return create_app({"gap_monitor": False}, ManagerClient("127.0.0.1", 1))
+        return create_app({"gap_monitor": False, "silence_watch": False}, ManagerClient("127.0.0.1", 1))
 
     async def test_module_is_gone(self):
         self.assertEqual((await (await self.client.get("/api/info")).json())["modules"], [])

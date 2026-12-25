@@ -1,5 +1,5 @@
 name: "BT Audio Extras"
-version: "0.1.1"
+version: "0.2.0"
 slug: bt_audio_extras
 description: "Zusatzfunktionen für den Bluetooth Audio Manager, als eigene App daneben"
 url: "https://github.com/chrisch4n/ha-bt-audio-extras"
@@ -23,11 +23,13 @@ panel_title: "BT Extras"
 options:
   log_level: "info"
   gap_monitor: true
+  silence_watch: true
 
 schema:
   log_level: "list(debug|info|warning|error)"
   manager_host: "str?"
   gap_monitor: "bool"
+  silence_watch: "bool"
 
 apparmor: true
 watchdog: "http://[HOST]:[PORT:8099]/api/health"

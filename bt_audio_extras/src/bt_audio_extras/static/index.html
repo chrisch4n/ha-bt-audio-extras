@@ -44,6 +44,19 @@
       </details>
     </div>
   </section>
+  <section id="silence-watch" hidden>
+    <h2>Stille-Wächter</h2>
+    <p class="muted">Hört alle 15 Sekunden kurz in jede spielende Box hinein. Kommt zweimal nacheinander nur Stille, öffnet er ihren Stream neu.</p>
+    <p id="watch-state"></p>
+    <table id="watch-table" hidden>
+      <thead><tr><th>Box</th><th>Zustand</th><th class="num">Pegel</th></tr></thead>
+      <tbody id="watch-speakers"></tbody>
+    </table>
+    <details id="watch-details" hidden>
+      <summary>Letzte Ereignisse</summary>
+      <ul id="watch-events"></ul>
+    </details>
+  </section>
   <p id="no-modules" class="muted" hidden>In den Einstellungen der App ist keine Funktion eingeschaltet.</p>
 </main>
 <script src="static/app.js"></script>

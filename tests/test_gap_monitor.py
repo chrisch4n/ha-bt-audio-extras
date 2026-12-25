@@ -224,7 +224,7 @@ class ApiTest(AioHTTPTestCase):
 
     async def get_application(self):
         self.programs = fake_programs(self, pactl=pactl(sink(1), sink(2)), parec=PAREC + "play(1000)\n")
-        return create_app({}, ManagerClient("127.0.0.1", 1))
+        return create_app({"silence_watch": False}, ManagerClient("127.0.0.1", 1))
 
     async def test_measurement_from_start_to_stop(self):
         response = await self.client.post(self.URL, json={"minutes": 2})
@@ -249,7 +249,7 @@ class ApiTest(AioHTTPTestCase):
 
     async def test_starting_again_ends_the_first(self):
         await self.client.post(self.URL, json={"minutes": 1})
-        [module] = self.app[MODULES]
+        [module] = [m for m in self.app[MODULES] if m.name == "gap_monitor"]
         first = module._monitor
         await self.client.post(self.URL, json={"minutes": 1})
         self.assertFalse(first.running)

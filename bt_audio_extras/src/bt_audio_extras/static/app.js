@@ -112,6 +112,54 @@ async function act(button, options) {
   }
 }
 
+// -- Silence watch
+
+const WATCH = "api/diagnostics/silence-watch";
+const PLAYBACK = { play: "spielt", pause: "pausiert", stop: "gestoppt" };
+
+function watchState(status) {
+  if (status.state === "active") return status.speakers.length ? "Aktiv." : "Aktiv, aber keine Box hat einen eigenen MPD-Player.";
+  if (status.state === "standby") return "Bereitschaft: Der Bluetooth Audio Manager überwacht das zurzeit selbst. Fällt das dort weg, übernimmt der Wächter hier von allein.";
+  if (status.state === "no_manager") return "Wartet: Der Bluetooth Audio Manager antwortet nicht.";
+  return "Startet …";
+}
+
+function watchEvent(event) {
+  const at = new Date(event.ts * 1000).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "medium" });
+  const what = {
+    silent: `still seit etwa ${event.seconds} s`,
+    reopened: `Stream nach etwa ${event.seconds} s Stille neu geöffnet`,
+    sound_back: `wieder Ton nach etwa ${event.seconds} s Stille`,
+  }[event.kind];
+  return `${at}, ${event.name}: ${what}`;
+}
+
+function showWatch(status) {
+  $("watch-state").textContent = watchState(status);
+  $("watch-table").hidden = !status.speakers.length;
+  const silent = new Set(status.silent_speakers.map((s) => s.address));
+  $("watch-speakers").replaceChildren(...status.speakers.map((s) => row([
+    s.name,
+    silent.has(s.address) ? "still" : PLAYBACK[s.playback] || "kein Player",
+    s.peak === null ? "–" : s.peak.toLocaleString("de-DE"),
+  ], 0, [2])));
+  $("watch-details").hidden = !status.events.length;
+  $("watch-events").replaceChildren(...[...status.events].reverse().map((e) => {
+    const li = document.createElement("li");
+    li.textContent = watchEvent(e);
+    return li;
+  }));
+}
+
+async function refreshWatch() {
+  try {
+    showWatch(await api(WATCH));
+  } catch (error) {
+    $("watch-state").textContent = error.message;
+  }
+  setTimeout(refreshWatch, 5000);
+}
+
 async function loadInfo() {
   const info = await api("api/info");
   info.speakers.forEach((s) => names.set(s.sink, s.name));
@@ -122,6 +170,7 @@ async function loadInfo() {
       ? `${boxes} · Bluetooth Audio Manager ${info.manager.version || ""}`.trim()
       : `${boxes} · Bluetooth Audio Manager nicht gefunden, Boxen erscheinen mit ihrer Adresse`;
   $("gap-monitor").hidden = !info.modules.includes("gap_monitor");
+  $("silence-watch").hidden = !info.modules.includes("silence_watch");
   $("no-modules").hidden = info.modules.length > 0;
   return info;
 }
@@ -141,5 +190,8 @@ $("stop").addEventListener("click", () => {
 });
 
 loadInfo()
-  .then((info) => { if (info.modules.includes("gap_monitor")) refresh(); })
+  .then((info) => {
+    if (info.modules.includes("gap_monitor")) refresh();
+    if (info.modules.includes("silence_watch")) refreshWatch();
+  })
   .catch((error) => { $("connection").textContent = `Die App antwortet nicht: ${error.message}`; });

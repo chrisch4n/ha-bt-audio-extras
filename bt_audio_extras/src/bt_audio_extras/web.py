@@ -25,7 +25,7 @@ async def _no_store(request: web.Request, handler):
 
 def create_app(options: dict, manager: ManagerClient | None = None) -> web.Application:
     manager = manager or ManagerClient(options.get("manager_host") or None)
-    modules: list[Module] = [m(options) for m in available() if options.get(m.name, True)]
+    modules: list[Module] = [m(options, manager) for m in available() if options.get(m.name, True)]
     logger.info("Modules: %s", ", ".join(m.name for m in modules) or "none")
 
     async def index(request: web.Request) -> web.StreamResponse:
@@ -53,6 +53,10 @@ def create_app(options: dict, manager: ManagerClient | None = None) -> web.Appli
             ],
         })
 
+    async def start_modules(app: web.Application) -> None:
+        for module in modules:
+            await module.start()
+
     async def stop_modules(app: web.Application) -> None:
         for module in modules:
             await module.stop()
@@ -65,5 +69,6 @@ def create_app(options: dict, manager: ManagerClient | None = None) -> web.Appli
     app.router.add_static("/static", STATIC)
     for module in modules:
         app.router.add_routes(module.routes())
+    app.on_startup.append(start_modules)
     app.on_shutdown.append(stop_modules)
     return app

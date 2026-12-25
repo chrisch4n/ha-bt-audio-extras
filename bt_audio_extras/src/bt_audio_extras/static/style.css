@@ -17,6 +17,7 @@ h2 { font-size: 1.15rem; margin: 0 0 .25rem; }
 p { margin: 0 0 .75rem; }
 .muted { color: var(--muted); }
 section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
+section + section { margin-top: 1rem; }
 form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
 select, button { font: inherit; min-height: 44px; padding: 0 .9rem; border-radius: 8px; border: 1px solid var(--line);
   background: var(--card); color: var(--text); }
@@ -30,5 +31,5 @@ th, td { text-align: left; padding: .45rem .5rem .45rem 0; border-bottom: 1px so
 th { font-size: .85rem; color: var(--muted); font-weight: 600; }
 td.name { white-space: normal; overflow-wrap: anywhere; }
 .num { text-align: right; padding-right: 0; padding-left: .5rem; font-variant-numeric: tabular-nums; }
-#findings { padding-left: 1.1rem; margin: .9rem 0; }
+#findings, #watch-events { padding-left: 1.1rem; margin: .9rem 0; }
 summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); }

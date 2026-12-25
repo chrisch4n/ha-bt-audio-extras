@@ -8,3 +8,6 @@ configuration:
   gap_monitor:
     name: Gap monitor
     description: Measures on demand where dropouts happen.
+  silence_watch:
+    name: Silence watch
+    description: Re-opens the stream of a speaker that plays according to MPD but outputs only silence. Stands by while the Bluetooth Audio Manager does this itself.

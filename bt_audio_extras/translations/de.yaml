@@ -8,3 +8,6 @@ configuration:
   gap_monitor:
     name: Gap-Monitor
     description: Misst auf Knopfdruck, wo Aussetzer entstehen.
+  silence_watch:
+    name: Stille-Wächter
+    description: Öffnet den Stream einer Box neu, wenn sie laut MPD spielt, aber nur Stille ausgibt. Hält sich zurück, solange der Bluetooth Audio Manager das selbst macht.
